@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Munna Sharma Racing</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+        
+        #homeScreen, #garageScreen {
+            position: absolute;
+            width: 400px;
+            height: 600px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e8e 100%);
+            border: 4px solid #FFD700;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        #garageScreen {
+            display: none;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 400px;
+            height: 600px;
+            overflow: hidden;
+            border: 4px solid #FFD700;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+            display: none;
+        }
+        
+        .screen-title {
+            color: #FFD700;
+            font-size: 32px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .btn {
+            padding: 15px 30px;
+            margin: 10px;
+            background: #FFD700;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #333;
+            min-width: 200px;
+            text-align: center;
+        }
+        
+        .btn:hover {
+            background: #FFA500;
+            transform: scale(1.1);
+        }
+        
+        #garageCars {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .car-option {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 3px solid #FFD700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .car-option:hover {
+            transform: scale(1.05);
+            background: rgba(255, 215, 0, 0.8);
+        }
+        
+        .car-option.locked {
+            background: rgba(128, 128, 128, 0.7);
+            cursor: not-allowed;
+        }
+        
+        .car-emoji {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+        
+        .car-price {
+            color: #FF8C00;
+            font-weight: bold;
+        }
+        
+        .car-option.locked .car-price {
+            color: #666;
+        }
+        
+        #totalCoins {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: gold;
+            font-size: 20px;
+            font-weight: bold;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: 2px solid #FFD700;
+        }
+        
+        #gameTitle {
+            position: absolute;
+            top: 10px;
+            width: 100%;
+            text-align: center;
+            color: #FFD700;
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            z-index: 100;
+            background: linear-gradient(45deg, #FF0000, #FFD700, #00FF00, #00FFFF, #0000FF);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: titleGlow 2s infinite alternate;
+        }
+        
+        @keyframes titleGlow {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.05); }
+        }
+        
+        #road {
+            position: absolute;
+            width: 100%;
+            height: 200%;
+            background: #333;
+            top: -100%;
+            background-image: 
+                linear-gradient(90deg, #fff 0%, #fff 10%, transparent 10%, transparent 100%),
+                linear-gradient(90deg, #fff 0%, #fff 10%, transparent 10%, transparent 100%);
+            background-size: 100% 50px;
+            background-position: 0 0;
+            animation: moveRoad 2s linear infinite;
+        }
+        
+        @keyframes moveRoad {
+            0% { top: -100%; }
+            100% { top: 0%; }
+        }
+        
+        #playerCar {
+            position: absolute;
+            width: 50px;
+            height: 80px;
+            bottom: 50px;
+            left: 175px;
+            z-index: 10;
+            transition: all 0.2s ease;
+            font-size: 50px;
+            text-align: center;
+            line-height: 80px;
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));
+            transform: rotate(0deg);
+        }
+        
+        .obstacle {
+            position: absolute;
+            width: 50px;
+            height: 80px;
+            z-index: 5;
+            font-size: 50px;
+            text-align: center;
+            line-height: 80px;
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));
+            transition: transform 0.3s ease;
+            transform: rotate(0deg);
+        }
+        
+        .coin {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: gold;
+            border-radius: 50%;
+            border: 2px solid #FFD700;
+            z-index: 4;
+            animation: coinRotate 2s linear infinite;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #FF8C00;
+        }
+        
+        @keyframes coinRotate {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(180deg) scale(1.2); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+        
+        .coin-glow {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 0 10px gold;
+            animation: coinGlow 1s infinite alternate;
+        }
+        
+        @keyframes coinGlow {
+            0% { box-shadow: 0 0 5px gold; }
+            100% { box-shadow: 0 0 20px gold; }
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 10px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            z-index: 20;
+        }
+        
+        .control-btn {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 3px solid #FFD700;
+            border-radius: 50%;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s ease;
+        }
+        
+        .control-btn:active {
+            transform: scale(0.9);
+            background: rgba(255, 215, 0, 0.8);
+        }
+        
+        #homeBtn {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 215, 0, 0.8);
+            border: 2px solid white;
+            border-radius: 50%;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+        
+        #score {
+            position: absolute;
+            top: 50px;
+            left: 10px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 2px solid #FFD700;
+        }
+        
+        #coins {
+            position: absolute;
+            top: 50px;
+            right: 10px;
+            color: gold;
+            font-size: 18px;
+            font-weight: bold;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 2px solid #FFD700;
+        }
+        
+        #speed {
+            position: absolute;
+            top: 90px;
+            left: 10px;
+            color: #00FF00;
+            font-size: 16px;
+            font-weight: bold;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 6px 10px;
+            border-radius: 10px;
+            border: 2px solid #00FF00;
+        }
+        
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            text-align: center;
+            display: none;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border-radius: 20px;
+            border: 4px solid #FFD700;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+        }
+        
+        #restartBtn {
+            margin-top: 20px;
+            padding: 12px 25px;
+            background: #FFD700;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #333;
+        }
+        
+        #restartBtn:hover {
+            background: #FFA500;
+            transform: scale(1.1);
+        }
+
+        .crash-effect {
+            animation: crash 0.5s ease;
+        }
+        
+        @keyframes crash {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(10deg) scale(1.3); }
+            100% { transform: rotate(0deg) scale(1); }
+        }
+
+        .coin-collect {
+            animation: collect 0.5s ease forwards;
+        }
+        
+        @keyframes collect {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 1; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Home Screen -->
+    <div id="homeScreen">
+        <div class="screen-title">🚗 Munna Sharma Racing 🚗</div>
+        <button class="btn" onclick="startGame()">🎮 Start Game</button>
+        <button class="btn" onclick="showGarage()">🏠 Garage</button>
+        <div id="totalCoins">Coins: 0</div>
+    </div>
+
+    <!-- Garage Screen -->
+    <div id="garageScreen">
+        <div class="screen-title">🏠 Garage</div>
+        <div id="garageCars"></div>
+        <button class="btn" onclick="showHome()">← Back to Home</button>
+        <div id="totalCoinsGarage">Coins: 0</div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="gameContainer">
+        <div id="gameTitle">🚗 Munna Sharma Racing 🚗</div>
+        <div id="road"></div>
+        <div id="playerCar">🚗</div>
+        
+        <button id="homeBtn" onclick="showHome()">🏠</button>
+        <div id="score">Score: 0</div>
+        <div id="coins">Coins: 0</div>
+        <div id="speed">Speed: 2x</div>
+        
+        <div id="controls">
+            <button class="control-btn" onclick="moveLeft()">←</button>
+            <button class="control-btn" onclick="moveRight()">→</button>
+        </div>
+        
+        <div id="gameOver">
+            🚨 Game Over! 🚨<br>
+            <span id="finalScore">Score: 0</span><br>
+            <span id="finalCoins">Coins: 0</span><br>
+            <button id="restartBtn" onclick="restartGame()">🔄 Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Game data
+        const cars = [
+            { emoji: "🚗", name: "Basic Car", price: 0, unlocked: true },
+            { emoji: "🚙", name: "SUV", price: 100, unlocked: false },
+            { emoji: "🚓", name: "Police Car", price: 250, unlocked: false },
+            { emoji: "🚑", name: "Ambulance", price: 500, unlocked: false },
+            { emoji: "🚒", name: "Fire Truck", price: 1000, unlocked: false },
+            { emoji: "🏎️", name: "Sports Car", price: 2000, unlocked: false },
+            { emoji: "🚁", name: "Helicopter", price: 5000, unlocked: false }
+        ];
+
+        // Game variables
+        let currentCar = 0;
+        let totalCoins = 0;
+        let playerX = 175;
+        let score = 0;
+        let coins = 0;
+        let gameSpeed = 2;
+        let obstacles = [];
+        let coinsList = [];
+        let gameRunning = true;
+        
+        // DOM elements
+        const gameContainer = document.getElementById('gameContainer');
+        const playerCar = document.getElementById('playerCar');
+        const road = document.getElementById('road');
+        const scoreElement = document.getElementById('score');
+        const coinsElement = document.getElementById('coins');
+        const speedElement = document.getElementById('speed');
+        const gameOverElement = document.getElementById('gameOver');
+        const finalScoreElement = document.getElementById('finalScore');
+        const finalCoinsElement = document.getElementById('finalCoins');
+
+        // Initialize game
+        function initGame() {
+            updateCoinDisplay();
+            renderGarage();
+        }
+
+        // Screen navigation
+        function showHome() {
+            document.getElementById('homeScreen').style.display = 'flex';
+            document.getElementById('garageScreen').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'none';
+            updateCoinDisplay();
+        }
+
+        function showGarage() {
+            document.getElementById('homeScreen').style.display = 'none';
+            document.getElementById('garageScreen').style.display = 'flex';
+            document.getElementById('gameContainer').style.display = 'none';
+            renderGarage();
+        }
+
+        function startGame() {
+            document.getElementById('homeScreen').style.display = 'none';
+            document.getElementById('garageScreen').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'block';
+            resetGame();
+        }
+
+        // Garage functions
+        function renderGarage() {
+            const garageCars = document.getElementById('garageCars');
+            garageCars.innerHTML = '';
+            
+            cars.forEach((car, index) => {
+                const carElement = document.createElement('div');
+                carElement.className = `car-option ${car.unlocked ? '' : 'locked'}`;
+                carElement.innerHTML = `
+                    <div class="car-emoji">${car.emoji}</div>
+                    <div class="car-name">${car.name}</div>
+                    <div class="car-price">${car.unlocked ? '✓ Unlocked' : 'Price: ' + car.price + ' coins'}</div>
+                `;
+                
+                if (car.unlocked || totalCoins >= car.price) {
+                    carElement.onclick = () => selectCar(index);
+                }
+                
+                garageCars.appendChild(carElement);
+            });
+            
+            document.getElementById('totalCoinsGarage').textContent = 'Coins: ' + totalCoins;
+        }
+
+        function selectCar(index) {
+            if (cars[index].unlocked || totalCoins >= cars[index].price) {
+                if (!cars[index].unlocked) {
+                    totalCoins -= cars[index].price;
+                    cars[index].unlocked = true;
+                    updateCoinDisplay();
+                }
+                currentCar = index;
+                document.getElementById('playerCar').textContent = cars[index].emoji;
+                showHome();
+            }
+        }
+
+        function updateCoinDisplay() {
+            document.getElementById('totalCoins').textContent = 'Coins: ' + totalCoins;
+            if (document.getElementById('totalCoinsGarage')) {
+                document.getElementById('totalCoinsGarage').textContent = 'Coins: ' + totalCoins;
+            }
+        }
+
+        // Game functions
+        function moveLeft() {
+            if (!gameRunning) return;
+            if (playerX > 50) {
+                playerX -= 25;
+                playerCar.style.transform = 'rotate(-10deg)';
+                setTimeout(() => {
+                    playerCar.style.transform = 'rotate(0deg)';
+                }, 200);
+                updatePlayerPosition();
+            }
+        }
+
+        function moveRight() {
+            if (!gameRunning) return;
+            if (playerX < 300) {
+                playerX += 25;
+                playerCar.style.transform = 'rotate(10deg)';
+                setTimeout(() => {
+                    playerCar.style.transform = 'rotate(0deg)';
+                }, 200);
+                updatePlayerPosition();
+            }
+        }
+
+        function updatePlayerPosition() {
+            playerCar.style.left = playerX + 'px';
+        }
+
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            
+            switch(e.key) {
+                case 'ArrowLeft':
+                    moveLeft();
+                    break;
+                case 'ArrowRight':
+                    moveRight();
+                    break;
+            }
+        });
+
+        // Create obstacles
+        function createObstacle() {
+            if (!gameRunning) return;
+            
+            const carEmojis = ['🚗', '🚙', '🚕', '🚓', '🚑', '🚒', '🚐', '🚚'];
+            const randomEmoji = carEmojis[Math.floor(Math.random() * carEmojis.length)];
+            
+            const obstacle = document.createElement('div');
+            obstacle.className = 'obstacle';
+            obstacle.style.left = Math.random() * 300 + 30 + 'px';
+            obstacle.style.top = '-80px';
+            obstacle.textContent = randomEmoji;
+            
+            gameContainer.appendChild(obstacle);
+            
+            obstacles.push({
+                element: obstacle,
+                x: parseInt(obstacle.style.left),
+                y: -80,
+                width: 50,
+                height: 80
+            });
+        }
+
+        // Create coins
+        function createCoin() {
+            if (!gameRunning) return;
+            if (Math.random() < 0.5) {
+                const coin = document.createElement('div');
+                coin.className = 'coin';
+                coin.style.left = Math.random() * 340 + 20 + 'px';
+                coin.style.top = '-30px';
+                coin.textContent = '💰';
+                
+                const coinGlow = document.createElement('div');
+                coinGlow.className = 'coin-glow';
+                coin.appendChild(coinGlow);
+                
+                gameContainer.appendChild(coin);
+                
+                coinsList.push({
+                    element: coin,
+                    x: parseInt(coin.style.left),
+                    y: -30,
+                    width: 30,
+                    height: 30,
+                    collected: false
+                });
+            }
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            // Move obstacles from top to bottom
+            obstacles.forEach((obstacle, index) => {
+                obstacle.y += gameSpeed;
+                obstacle.element.style.top = obstacle.y + 'px';
+                
+                // Check collision with player
+                if (obstacle.y > 450 && obstacle.y < 550) {
+                    if (Math.abs(obstacle.x - playerX) < 40) {
+                        playerCar.classList.add('crash-effect');
+                        setTimeout(() => playerCar.classList.remove('crash-effect'), 500);
+                        gameOver();
+                    }
+                }
+                
+                // Remove obstacles that are out of screen
+                if (obstacle.y > 600) {
+                    obstacle.element.remove();
+                    obstacles.splice(index, 1);
+                    score += 5;
+                    scoreElement.textContent = 'Score: ' + score;
+                    
+                    // Increase speed every 50 points
+                    if (score % 50 === 0) {
+                        gameSpeed += 0.5;
+                        speedElement.textContent = 'Speed: ' + gameSpeed.toFixed(1) + 'x';
+                    }
+                }
+            });
+            
+            // Move coins from top to bottom and auto-collect when near player
+            coinsList.forEach((coin, index) => {
+                if (!coin.collected) {
+                    coin.y += gameSpeed;
+                    coin.element.style.top = coin.y + 'px';
+                    
+                    // Auto-collect coin when it comes near player's lane
+                    if (coin.y > 450 && coin.y < 550) {
+                        if (Math.abs(coin.x - playerX) < 40) {
+                            coin.collected = true;
+                            coin.element.classList.add('coin-collect');
+                            setTimeout(() => {
+                                if (coin.element.parentNode) {
+                                    coin.element.remove();
+                                }
+                            }, 500);
+                            coins += 10;
+                            coinsElement.textContent = 'Coins: ' + coins;
+                            score += 10;
+                            scoreElement.textContent = 'Score: ' + score;
+                        }
+                    }
+                    
+                    // Remove coins that are out of screen
+                    if (coin.y > 600) {
+                        coin.element.remove();
+                        coinsList.splice(index, 1);
+                    }
+                }
+            });
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            totalCoins += coins;
+            finalScoreElement.textContent = 'Final Score: ' + score;
+            finalCoinsElement.textContent = 'Coins Collected: ' + coins;
+            gameOverElement.style.display = 'block';
+            updateCoinDisplay();
+        }
+
+        function resetGame() {
+            // Remove all obstacles and coins
+            obstacles.forEach(obstacle => {
+                if (obstacle.element.parentNode) {
+                    obstacle.element.remove();
+                }
+            });
+            coinsList.forEach(coin => {
+                if (coin.element.parentNode) {
+                    coin.element.remove();
+                }
+            });
+            obstacles = [];
+            coinsList = [];
+            
+            // Reset variables
+            playerX = 175;
+            score = 0;
+            coins = 0;
+            gameSpeed = 2;
+            gameRunning = true;
+            
+            // Reset display
+            updatePlayerPosition();
+            playerCar.style.transform = 'rotate(0deg)';
+            scoreElement.textContent = 'Score: 0';
+            coinsElement.textContent = 'Coins: 0';
+            speedElement.textContent = 'Speed: 2x';
+            gameOverElement.style.display = 'none';
+            
+            // Set current car
+            playerCar.textContent = cars[currentCar].emoji;
+            
+            // Restart game intervals
+            clearInterval(obstacleInterval);
+            clearInterval(coinInterval);
+            obstacleInterval = setInterval(createObstacle, 1200);
+            coinInterval = setInterval(createCoin, 800);
+            
+            // Restart game loop
+            gameLoop();
+        }
+
+        function restartGame() {
+            resetGame();
+        }
+
+        // Initialize the game
+        initGame();
+
+        // Start game intervals
+        let obstacleInterval = setInterval(createObstacle, 1200);
+        let coinInterval = setInterval(createCoin, 800);
+        
+        // Start game loop
+        gameLoop();
+    </script>
+</body>
+</html>
